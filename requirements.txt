@@ -1,5 +1,5 @@
 # Vagalis — Phase 1 (Data Ingestion & Causal DSP) Dependencies
-# 100% free & open-source
+# Open-source clinical signal processing & scientific computing stack
 wfdb>=4.1.2
 numpy>=1.26.0
 scipy>=1.11.0
