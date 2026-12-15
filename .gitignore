@@ -1,0 +1,6 @@
+.venv/
+ml/data/processed/
+__pycache__/
+*.pyc
+.DS_Store
+.env
