@@ -1,0 +1,46 @@
+{
+  "cohort_split": "test",
+  "model": {
+    "file": "/models/tcn_edge_int8.onnx",
+    "precision": "INT8",
+    "size_kb": 224.49
+  },
+  "replays": [
+    {
+      "patient_id": "bidmc51",
+      "slug": "bidmc51_stable",
+      "file": "/replays/bidmc51_stable.json",
+      "profile": "stable",
+      "title": "BIDMC-51 \u00b7 Stable Sinus Baseline",
+      "subtitle": "Normocardic sinus rhythm (HR ~90 bpm, SpO2 98-99%)",
+      "window_count": 91,
+      "duration_sec": 480.0,
+      "positive_windows": 0,
+      "payload_kb": 544.4
+    },
+    {
+      "patient_id": "bidmc24",
+      "slug": "bidmc24_transition",
+      "file": "/replays/bidmc24_transition.json",
+      "profile": "transitioning",
+      "title": "BIDMC-24 \u00b7 Autonomic Drift Transition",
+      "subtitle": "Escalating borderline tachypnea & HR drift crossing WATCH -> ESCALATE",
+      "window_count": 91,
+      "duration_sec": 480.0,
+      "positive_windows": 87,
+      "payload_kb": 541.7
+    },
+    {
+      "patient_id": "bidmc40",
+      "slug": "bidmc40_high_risk",
+      "file": "/replays/bidmc40_high_risk.json",
+      "profile": "high_risk",
+      "title": "BIDMC-40 \u00b7 Persistent Tachycardic Stress",
+      "subtitle": "Sustained elevated HR (~110 bpm) & autonomic stress load",
+      "window_count": 91,
+      "duration_sec": 480.0,
+      "positive_windows": 91,
+      "payload_kb": 537.5
+    }
+  ]
+}

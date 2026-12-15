@@ -7,3 +7,6 @@ __pycache__/
 .env
 GEMINI.md
 PROGRESS.md
+web/node_modules/
+web/dist/
+web/public/ort/
