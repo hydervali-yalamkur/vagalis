@@ -1,5 +1,6 @@
 .venv/
 ml/data/processed/
+ml/artifacts/*.pkl
 __pycache__/
 *.pyc
 .DS_Store

@@ -58,7 +58,7 @@ flowchart LR
 
 ---
 
-## Quickstart (Phase 1: Data Ingestion & Causal DSP)
+## Quickstart (Phase 1 & Phase 2: Data DSP, Training & Quantization)
 
 ### 1. Environment Setup
 ```bash
@@ -87,18 +87,31 @@ Outputs under `ml/data/processed/`:
 - `vagalis_50hz_{train,val,test}.npz`
 - `dataset_summary.json`
 
+### 4. Baseline, Edge TCN Training, Calibration & ONNX Quantization
+Trains the classical Random Forest baseline, trains the `40,437`-parameter causal `TCNEdge` with validation-set Temperature + Bias calibration, exports `FP32` / `FP16` / `INT8` ONNX graphs, and benchmarks all models on the unseen `8`-patient `test` cohort:
+```bash
+python ml/models/baseline_rf.py
+python ml/train.py
+python ml/quantize_export.py
+python ml/evaluate_pareto.py
+```
+
 ---
 
 ## Model & Quantization Benchmark
 
-> *Pending Phase 2 execution.* All numbers below will be populated strictly from reproducible runs logged in `benchmarks/results.json`.
+Evaluated on the strictly subject-disjoint held-out test split (`8` patients: `bidmc09`, `bidmc24`, `bidmc27`, `bidmc33`, `bidmc36`, `bidmc37`, `bidmc40`, `bidmc51`; `728` windows, `29.95%` positive rate) using `ONNX Runtime 1.32.0` (`CPUExecutionProvider`, `intra_op_threads=1`) on Apple Silicon `arm64`. All metrics are sourced verbatim from [`benchmarks/results.json`](benchmarks/results.json).
 
-| Model / Precision | Artifact Size (KB) | p95 Edge Latency (ms) | AUROC | AUPRC | Brier Score |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| Random Forest (Feature Baseline) | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
-| `TCNEdge` (ONNX FP32) | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
-| `TCNEdge` (ONNX FP16) | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
-| `TCNEdge` (ONNX INT8) | *TBD (< 500 KB)* | *TBD (< 10 ms)* | *TBD* | *TBD* | *TBD* |
+| Model / Precision | Artifact Size (KB) | p50 / p95 Edge Latency (ms) | AUROC | AUPRC | Brier Score | ECE |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Random Forest (Feature Baseline, 53 causal features) | 3,968.8 | 7.18 / 7.28 | 0.8959 | 0.7809 | 0.1212 | 0.1247 |
+| `TCNEdge` (ONNX FP32, calibrated) | 229.6 | 0.33 / 0.66 | 0.9244 | 0.8521 | 0.1043 | 0.0747 |
+| `TCNEdge` (ONNX FP16, calibrated) | 178.9 | 0.39 / 0.50 | 0.9244 | 0.8521 | 0.1043 | 0.0749 |
+| **`TCNEdge` (ONNX INT8, static QDQ)** | **224.5** | **0.36 / 0.39** | **0.9262** | **0.8503** | **0.1009** | **0.0693** |
+
+- **Edge SLO Verification:** `TCNEdge` (`INT8`) clears the `< 500 KB` footprint target at **`224.5 KB`** (`17.7x` smaller than Random Forest) and the `< 10 ms` p95 latency target at **`0.39 ms`** (`18.7x` faster p95 than Random Forest), with `test` autonomic stress index MAE of **`6.91`** (`0–100` scale) and mean modality attribution of **`27.8%` ECG / `49.5%` PPG / `22.3%` RESP**.
+
+![Vagalis Phase 2 Pareto Benchmark](benchmarks/pareto_benchmark.png)
 
 ---
 

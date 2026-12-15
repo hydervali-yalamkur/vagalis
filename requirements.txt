@@ -1,7 +1,12 @@
-# Vagalis — Phase 1 (Data Ingestion & Causal DSP) Dependencies
-# Open-source clinical signal processing & scientific computing stack
+# Vagalis — Phase 1 & Phase 2 Dependencies
+# Open-source clinical signal processing, edge modeling, and ONNX quantization stack
 wfdb>=4.1.2
 numpy>=1.26.0
 scipy>=1.11.0
 pandas>=2.1.0
 matplotlib>=3.8.0
+scikit-learn>=1.5.0
+torch>=2.4.0
+onnx>=1.16.0
+onnxruntime>=1.19.0
+onnxscript>=0.2.0

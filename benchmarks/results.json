@@ -1,0 +1,160 @@
+{
+  "generated_utc": "2026-12-15T09:17:02.006449+00:00",
+  "environment": {
+    "platform": "macOS-14.4-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python": "3.14.6",
+    "onnxruntime": "1.32.0",
+    "ort_provider": "CPUExecutionProvider (intra_op_threads=1)"
+  },
+  "dataset": {
+    "cohort": "PhysioNet BIDMC 50 Hz (Subject-Disjoint)",
+    "val_windows": 728,
+    "test_windows": 728,
+    "test_positive_rate": 0.29945,
+    "test_patients": [
+      "bidmc09",
+      "bidmc24",
+      "bidmc27",
+      "bidmc33",
+      "bidmc36",
+      "bidmc37",
+      "bidmc40",
+      "bidmc51"
+    ]
+  },
+  "tcn_training": {
+    "n_params": 40437,
+    "best_epoch": 4,
+    "calibration_temperature": 0.09097
+  },
+  "slos": {
+    "int8_size_limit_kb": 500.0,
+    "int8_size_kb": 224.49,
+    "int8_size_pass": true,
+    "p95_latency_limit_ms": 10.0,
+    "int8_p95_ms": 0.39,
+    "int8_latency_pass": true
+  },
+  "models": [
+    {
+      "name": "Random Forest (Feature Baseline)",
+      "model_key": "random_forest_baseline",
+      "precision": "FP64 (sklearn)",
+      "artifact_path": "ml/artifacts/baseline_rf.pkl",
+      "size_kb": 3968.81,
+      "p50_ms": 7.177,
+      "p95_ms": 7.276,
+      "val": {
+        "auroc": 0.76265,
+        "auprc": 0.66636,
+        "brier_score": 0.15023,
+        "ece": 0.12377,
+        "positive_rate": 0.28159,
+        "mean_pred_prob": 0.25822
+      },
+      "test": {
+        "auroc": 0.89586,
+        "auprc": 0.7809,
+        "brier_score": 0.12117,
+        "ece": 0.12468,
+        "positive_rate": 0.29945,
+        "mean_pred_prob": 0.31752
+      },
+      "n_features": 53
+    },
+    {
+      "name": "TCNEdge (ONNX FP32)",
+      "model_key": "tcn_edge_fp32",
+      "precision": "FP32",
+      "artifact_path": "ml/artifacts/tcn_edge_fp32.onnx",
+      "size_kb": 229.59,
+      "p50_ms": 0.327,
+      "p95_ms": 0.664,
+      "val": {
+        "auroc": 0.97073,
+        "auprc": 0.94333,
+        "brier_score": 0.04654,
+        "ece": 0.06006,
+        "positive_rate": 0.28159,
+        "mean_pred_prob": 0.27716
+      },
+      "test": {
+        "auroc": 0.9244,
+        "auprc": 0.85213,
+        "brier_score": 0.10425,
+        "ece": 0.0747,
+        "positive_rate": 0.29945,
+        "mean_pred_prob": 0.26146
+      },
+      "test_stress_mae": 6.894,
+      "test_mean_attribution": {
+        "ecg": 0.279,
+        "ppg": 0.4974,
+        "resp": 0.2236
+      }
+    },
+    {
+      "name": "TCNEdge (ONNX FP16)",
+      "model_key": "tcn_edge_fp16",
+      "precision": "FP16",
+      "artifact_path": "ml/artifacts/tcn_edge_fp16.onnx",
+      "size_kb": 178.85,
+      "p50_ms": 0.388,
+      "p95_ms": 0.498,
+      "val": {
+        "auroc": 0.97071,
+        "auprc": 0.94331,
+        "brier_score": 0.04656,
+        "ece": 0.05993,
+        "positive_rate": 0.28159,
+        "mean_pred_prob": 0.27688
+      },
+      "test": {
+        "auroc": 0.92437,
+        "auprc": 0.85208,
+        "brier_score": 0.10431,
+        "ece": 0.07491,
+        "positive_rate": 0.29945,
+        "mean_pred_prob": 0.26109
+      },
+      "test_stress_mae": 6.894,
+      "test_mean_attribution": {
+        "ecg": 0.279,
+        "ppg": 0.4974,
+        "resp": 0.2236
+      }
+    },
+    {
+      "name": "TCNEdge (ONNX INT8)",
+      "model_key": "tcn_edge_int8",
+      "precision": "INT8",
+      "artifact_path": "ml/artifacts/tcn_edge_int8.onnx",
+      "size_kb": 224.49,
+      "p50_ms": 0.358,
+      "p95_ms": 0.39,
+      "val": {
+        "auroc": 0.96944,
+        "auprc": 0.93574,
+        "brier_score": 0.04695,
+        "ece": 0.0671,
+        "positive_rate": 0.28159,
+        "mean_pred_prob": 0.28779
+      },
+      "test": {
+        "auroc": 0.92624,
+        "auprc": 0.85032,
+        "brier_score": 0.10092,
+        "ece": 0.06934,
+        "positive_rate": 0.29945,
+        "mean_pred_prob": 0.2767
+      },
+      "test_stress_mae": 6.909,
+      "test_mean_attribution": {
+        "ecg": 0.2783,
+        "ppg": 0.4948,
+        "resp": 0.223
+      }
+    }
+  ]
+}
