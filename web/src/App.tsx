@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, Radio, RotateCcw, Stethoscope, Video } from "lucide-react";
+import { HelpCircle, Pause, Play, Radio, RotateCcw, Stethoscope, Video } from "lucide-react";
 import { DoctorBriefCard } from "./components/DoctorBriefCard";
 import { EdgeChipPanel } from "./components/EdgeChipPanel";
+import { HowItWorksDrawer } from "./components/HowItWorksDrawer";
 import { type AnomalyBand, WaveformCanvas } from "./components/WaveformCanvas";
 import { WebcamRppgPanel } from "./components/WebcamRppgPanel";
 import { EdgeOnnxEngine } from "./engine/ortInferenceEngine";
@@ -91,6 +92,7 @@ export const App: React.FC = () => {
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(2);
+  const [helpOpen, setHelpOpen] = useState<boolean>(false);
   const [currentWindowIdx, setCurrentWindowIdx] = useState<number>(0);
   const [highlightedWindowId, setHighlightedWindowId] = useState<string | null>(null);
 
@@ -584,26 +586,37 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        <div className="mode-switch" role="tablist" aria-label="Telemetry Source Mode">
+        <div className="top-bar-actions">
+          <div className="mode-switch" role="tablist" aria-label="Telemetry Source Mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "replay"}
+              className={`mode-btn ${mode === "replay" ? "mode-active" : ""}`}
+              onClick={() => handleModeChange("replay")}
+            >
+              <Radio size={15} />
+              ICU Replay (Unseen Test Cohort)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "webcam"}
+              className={`mode-btn ${mode === "webcam" ? "mode-active" : ""}`}
+              onClick={() => handleModeChange("webcam")}
+            >
+              <Video size={15} />
+              Live Webcam rPPG
+            </button>
+          </div>
           <button
             type="button"
-            role="tab"
-            aria-selected={mode === "replay"}
-            className={`mode-btn ${mode === "replay" ? "mode-active" : ""}`}
-            onClick={() => handleModeChange("replay")}
+            className="help-btn"
+            onClick={() => setHelpOpen(true)}
+            aria-label="Open How It Works guide"
           >
-            <Radio size={15} />
-            ICU Replay (Unseen Test Cohort)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "webcam"}
-            className={`mode-btn ${mode === "webcam" ? "mode-active" : ""}`}
-            onClick={() => handleModeChange("webcam")}
-          >
-            <Video size={15} />
-            Live Webcam rPPG
+            <HelpCircle size={15} />
+            ? How It Works
           </button>
         </div>
       </header>
@@ -747,6 +760,12 @@ export const App: React.FC = () => {
           />
         </div>
       </main>
+
+      <footer className="app-footer">
+        Vagalis Edge-AI Research Prototype · Open-source BIDMC benchmark · Not FDA-cleared for clinical diagnosis.
+      </footer>
+
+      <HowItWorksDrawer open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 };

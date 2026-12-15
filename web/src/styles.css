@@ -660,10 +660,10 @@ body {
 }
 
 .bar-ecg {
-  background: var(--cyan);
+  background: var(--emerald);
 }
 .bar-ppg {
-  background: var(--emerald);
+  background: var(--cyan);
 }
 .bar-resp {
   background: var(--violet);
@@ -920,6 +920,230 @@ body {
 .icon-amber,
 .text-amber {
   color: var(--amber);
+}
+
+.app-footer {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding: 6px 12px 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.help-btn {
+  border: 1px solid var(--border-strong);
+  background: rgba(34, 211, 238, 0.1);
+  color: var(--cyan);
+  padding: 8px 13px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.help-btn:hover {
+  background: rgba(34, 211, 238, 0.18);
+  border-color: var(--cyan);
+}
+
+.tooltip-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: help;
+}
+
+.tooltip-wide {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tooltip-wide .tooltip-bubble {
+  left: auto;
+  right: 0;
+  width: 300px;
+}
+
+.hint-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.tooltip-bubble {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: 260px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #0f172a;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-family: "Inter", sans-serif;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+  z-index: 30;
+}
+
+.tooltip-trigger:hover .tooltip-bubble,
+.tooltip-trigger:focus-visible .tooltip-bubble {
+  opacity: 1;
+  visibility: visible;
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 14, 0.72);
+  backdrop-filter: blur(4px);
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.drawer-panel {
+  width: min(460px, 100vw);
+  height: 100%;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-strong);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drawer-close-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-root);
+  color: var(--text-secondary);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.drawer-close-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.drawer-intro {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-root);
+  border: 1px solid var(--border-subtle);
+}
+
+.drawer-section-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.drawer-section-title h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.quickstart-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.inline-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.inline-emerald {
+  color: var(--emerald);
+  font-weight: 600;
+}
+.inline-amber {
+  color: var(--amber);
+  font-weight: 600;
+}
+.inline-red {
+  color: #fca5a5;
+  font-weight: 600;
+}
+
+.decoder-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.decoder-card {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+}
+
+.decoder-card dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cyan);
+  margin-bottom: 3px;
+}
+
+.decoder-card dd {
+  margin: 0;
+  font-size: 11.8px;
+  line-height: 1.42;
+  color: var(--text-secondary);
 }
 
 @media (max-width: 1080px) {

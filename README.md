@@ -117,5 +117,6 @@ Evaluated on the strictly subject-disjoint held-out test split (`8` patients: `b
 
 ## Documentation & License
 
+- **User Guide (Quickstart & Plain-English Reference):** [docs/USER_GUIDE.md](docs/USER_GUIDE.md)
 - **System Design, SLOs, ADRs & Privacy Boundary:** [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md)
 - **License:** [MIT License](LICENSE) — Copyright (c) 2026 Hydervali Yalamkur

@@ -1,5 +1,5 @@
 import React from "react";
-import { Activity, Cpu, Lock, ShieldCheck, Waves } from "lucide-react";
+import { Activity, Cpu, Info, Lock, ShieldCheck, Waves } from "lucide-react";
 import type { EdgeInferenceResult, ExecutionBackend } from "../types";
 
 interface EdgeChipPanelProps {
@@ -37,7 +37,12 @@ export const EdgeChipPanel: React.FC<EdgeChipPanelProps> = ({
 
       <div className="edge-metrics-grid">
         <div className="edge-metric-tile">
-          <span className="tile-label">Inference Latency</span>
+          <span className="tile-label tooltip-trigger" tabIndex={0}>
+            Inference Latency <Info size={11} className="hint-icon" />
+            <span className="tooltip-bubble" role="tooltip">
+              On-device forward pass time for our 224.5 KB INT8 temporal neural network inside browser WebAssembly SIMD.
+            </span>
+          </span>
           <div className="tile-value-row">
             <span className="tile-value mono">
               {latencyValue !== null ? `${latencyValue.toFixed(2)}` : "—"}
@@ -62,7 +67,12 @@ export const EdgeChipPanel: React.FC<EdgeChipPanelProps> = ({
         </div>
 
         <div className="edge-metric-tile">
-          <span className="tile-label">SQI Gate</span>
+          <span className="tile-label tooltip-trigger" tabIndex={0}>
+            SQI Gate <Info size={11} className="hint-icon" />
+            <span className="tooltip-bubble" role="tooltip">
+              Signal Quality Index (0.00–1.00). Windows below 0.70 pause risk escalation so loose leads or motion artifacts never cause false alarms.
+            </span>
+          </span>
           <div className="tile-value-row">
             <span className={`tile-value mono ${sqiPass ? "text-emerald" : "text-amber"}`}>
               {liveSqi.toFixed(2)}
@@ -105,7 +115,7 @@ export const EdgeChipPanel: React.FC<EdgeChipPanelProps> = ({
       {latestResult && (
         <div className="vitals-strip">
           <div className="vital-chip">
-            <Activity size={13} className="icon-cyan" />
+            <Activity size={13} className="icon-emerald" />
             <span className="vital-name">HR</span>
             <span className="vital-val mono">
               {latestResult.vitals.hr_bpm !== null ? `${Math.round(latestResult.vitals.hr_bpm)} bpm` : "—"}

@@ -1,5 +1,13 @@
 import React from "react";
-import { AlertTriangle, CheckCircle2, Clock, FileText, PauseCircle, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Info,
+  PauseCircle,
+  Sparkles,
+} from "lucide-react";
 import type { DriftState, EdgeInferenceResult, HysteresisSnapshot, SbarBrief } from "../types";
 
 interface DoctorBriefCardProps {
@@ -79,10 +87,14 @@ export const DoctorBriefCard: React.FC<DoctorBriefCardProps> = ({
         </div>
       </div>
 
-      <div className="hysteresis-streaks mono">
+      <div className="hysteresis-streaks mono tooltip-trigger tooltip-wide" tabIndex={0}>
         <span>WATCH streak: {hysteresis.watchStreak}/2 (≥55%)</span>
         <span>ESCALATE streak: {hysteresis.escalateStreak}/3 (≥70%)</span>
         <span>Recovery streak: {hysteresis.recoveryStreak}/2 (&lt;45%)</span>
+        <Info size={12} className="hint-icon" />
+        <span className="tooltip-bubble" role="tooltip">
+          Anti-chatter confirmation memory: requires consecutive elevated windows to escalate (2 for WATCH, 3 for ESCALATE) and 2 calm windows below 45% to recover.
+        </span>
       </div>
 
       {/* 3-Channel Modality Attribution */}
