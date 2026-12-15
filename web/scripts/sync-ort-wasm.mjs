@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,18 +14,10 @@ if (!existsSync(distDir)) {
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
-const REQUIRED_FILES = [
-  "ort-wasm-simd-threaded.wasm",
-  "ort-wasm-simd-threaded.mjs",
-  "ort-wasm-simd-threaded.jsep.wasm",
-  "ort-wasm-simd-threaded.jsep.mjs",
-];
-
 let copied = 0;
-for (const filename of REQUIRED_FILES) {
-  const src = join(distDir, filename);
-  if (existsSync(src)) {
-    copyFileSync(src, join(outDir, filename));
+for (const entry of readdirSync(distDir)) {
+  if (entry.startsWith("ort-wasm") && (entry.endsWith(".wasm") || entry.endsWith(".mjs"))) {
+    copyFileSync(join(distDir, entry), join(outDir, entry));
     copied += 1;
   }
 }

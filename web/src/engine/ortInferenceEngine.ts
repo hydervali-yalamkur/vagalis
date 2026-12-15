@@ -1,11 +1,13 @@
 /**
  * Client-side ONNX Runtime Web inference engine for quantized TCNEdge INT8.
  *
- * Attempts WebGPU acceleration when navigator.gpu is present and cleanly falls
- * back to multi/single-thread WASM SIMD using locally bundled runtime assets.
+ * Uses a module-level singleton Promise around wasm configuration and
+ * InferenceSession.create so React StrictMode's double-mount never triggers
+ * concurrent initWasm() calls. Forces numThreads = 1 and wasmPaths = "/ort/"
+ * so execution works reliably without Cross-Origin Isolation headers.
  */
 
-import * as ort from "onnxruntime-web/webgpu";
+import * as ort from "onnxruntime-web";
 import type { ChannelAttribution, ExecutionBackend } from "../types";
 
 export interface RawOnnxPrediction {
@@ -16,102 +18,93 @@ export interface RawOnnxPrediction {
   backend: ExecutionBackend;
 }
 
+interface SingletonSessionState {
+  session: ort.InferenceSession;
+  backend: ExecutionBackend;
+  modelBytes: number;
+}
+
+// Module-level singleton guarantees one initWasm() + InferenceSession lifecycle
+// across StrictMode remounts and component re-renders.
+let singletonSessionPromise: Promise<SingletonSessionState> | null = null;
+let singletonState: SingletonSessionState | null = null;
+
+function resolveAssetUrl(path: string): string {
+  const base = import.meta.env.BASE_URL ?? "/";
+  const normalizedBase = base.endsWith("/") ? base : `${base}/`;
+  return `${normalizedBase}${path.replace(/^\//, "")}`;
+}
+
+async function createSingletonSession(modelUrl: string): Promise<SingletonSessionState> {
+  ort.env.wasm.wasmPaths = resolveAssetUrl("/ort/");
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.proxy = false;
+
+  const resp = await fetch(resolveAssetUrl(modelUrl));
+  if (!resp.ok) {
+    throw new Error(`Failed to fetch ONNX model (${resp.status})`);
+  }
+  const buf = await resp.arrayBuffer();
+
+  // Default cleanly to WASM SIMD with single-thread execution for universal
+  // compatibility across localhost and static deployments without COOP/COEP headers.
+  const session = await ort.InferenceSession.create(buf, {
+    executionProviders: ["wasm"],
+    graphOptimizationLevel: "all",
+  });
+
+  // Smoke-test zero-tensor inference inside the singleton setup.
+  const zeros = new Float32Array(3 * 1500);
+  const warmupTensor = new ort.Tensor("float32", zeros, [1, 3, 1500]);
+  const outputs = await session.run({ waveforms: warmupTensor });
+  warmupTensor.dispose?.();
+  for (const key of Object.keys(outputs)) {
+    outputs[key]?.dispose?.();
+  }
+
+  const state: SingletonSessionState = {
+    session,
+    backend: "WASM SIMD",
+    modelBytes: buf.byteLength,
+  };
+  singletonState = state;
+  return state;
+}
+
 export class EdgeOnnxEngine {
-  private session: ort.InferenceSession | null = null;
-  private activeBackend: ExecutionBackend = "Initializing";
-  private modelBytes = 0;
-  private initPromise: Promise<void> | null = null;
   private isRunning = false;
 
   get backend(): ExecutionBackend {
-    return this.activeBackend;
+    return singletonState ? singletonState.backend : "Initializing";
   }
 
   get modelSizeKb(): number {
-    return Number((this.modelBytes / 1024).toFixed(2));
+    return singletonState ? Number((singletonState.modelBytes / 1024).toFixed(2)) : 0;
   }
 
   get ready(): boolean {
-    return this.session !== null;
+    return singletonState !== null;
   }
 
   async initialize(modelUrl = "/models/tcn_edge_int8.onnx"): Promise<void> {
-    if (this.session) return;
-    if (this.initPromise) return this.initPromise;
-
-    this.initPromise = (async () => {
-      try {
-        const base = import.meta.env.BASE_URL ?? "/";
-        const normalizedBase = base.endsWith("/") ? base : `${base}/`;
-        ort.env.wasm.wasmPaths = `${normalizedBase}ort/`;
-        // Avoid SharedArrayBuffer errors when COOP/COEP headers are absent on static hosts.
-        ort.env.wasm.numThreads =
-          typeof globalThis.crossOriginIsolated === "boolean" && globalThis.crossOriginIsolated
-            ? Math.min(4, navigator.hardwareConcurrency || 2)
-            : 1;
-
-        const resp = await fetch(`${normalizedBase}${modelUrl.replace(/^\//, "")}`);
-        if (!resp.ok) {
-          throw new Error(`Failed to fetch ONNX model (${resp.status})`);
-        }
-        const buf = await resp.arrayBuffer();
-        this.modelBytes = buf.byteLength;
-
-        const hasWebGpu = typeof navigator !== "undefined" && "gpu" in navigator;
-        if (hasWebGpu) {
-          try {
-            const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown | null> } }).gpu;
-            const adapter = gpu ? await gpu.requestAdapter() : null;
-            if (adapter) {
-              this.session = await ort.InferenceSession.create(buf, {
-                executionProviders: ["webgpu"],
-                graphOptimizationLevel: "all",
-              });
-              // Smoke-test zero-tensor run so QDQ INT8 operator support on WebGPU
-              // is verified before reporting WebGPU active.
-              await this.smokeTestSession(this.session);
-              this.activeBackend = "WebGPU";
-              return;
-            }
-          } catch {
-            this.session = null;
-          }
-        }
-
-        this.session = await ort.InferenceSession.create(buf, {
-          executionProviders: ["wasm"],
-          graphOptimizationLevel: "all",
-        });
-        await this.smokeTestSession(this.session);
-        this.activeBackend = "WASM SIMD";
-      } catch (err) {
-        this.activeBackend = "Error";
+    if (singletonState) return;
+    if (!singletonSessionPromise) {
+      singletonSessionPromise = createSingletonSession(modelUrl).catch((err) => {
+        singletonSessionPromise = null;
         throw err;
-      }
-    })();
-
-    return this.initPromise;
-  }
-
-  private async smokeTestSession(sess: ort.InferenceSession): Promise<void> {
-    const zeros = new Float32Array(3 * 1500);
-    const tensor = new ort.Tensor("float32", zeros, [1, 3, 1500]);
-    const outputs = await sess.run({ waveforms: tensor });
-    tensor.dispose?.();
-    for (const key of Object.keys(outputs)) {
-      outputs[key]?.dispose?.();
+      });
     }
+    await singletonSessionPromise;
   }
 
   async predict(waveformData: Float32Array): Promise<RawOnnxPrediction> {
-    if (!this.session) {
+    if (!singletonState) {
       throw new Error("ONNX session has not finished initializing.");
     }
     if (waveformData.length !== 3 * 1500) {
       throw new Error(`Expected 4,500 floats ([1, 3, 1500]), got ${waveformData.length}`);
     }
     if (this.isRunning) {
-      // Wait briefly if rapid scrub triggers overlapping predictions on a single session.
       await new Promise((r) => setTimeout(r, 8));
     }
 
@@ -119,7 +112,7 @@ export class EdgeOnnxEngine {
     try {
       const inputTensor = new ort.Tensor("float32", waveformData, [1, 3, 1500]);
       const t0 = performance.now();
-      const outputs = await this.session.run({ waveforms: inputTensor });
+      const outputs = await singletonState.session.run({ waveforms: inputTensor });
       const latencyMs = Number((performance.now() - t0).toFixed(2));
 
       const probArr = outputs.instability_prob.data as Float32Array;
@@ -140,7 +133,7 @@ export class EdgeOnnxEngine {
           resp: Number((resp / sum).toFixed(4)),
         },
         latencyMs,
-        backend: this.activeBackend,
+        backend: singletonState.backend,
       };
 
       inputTensor.dispose?.();

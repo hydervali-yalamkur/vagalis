@@ -20,6 +20,53 @@ import type {
 
 const SPEED_OPTIONS = [1, 2, 5, 10] as const;
 
+const DEFAULT_MANIFEST: ReplayManifest = {
+  cohort_split: "test",
+  model: {
+    file: "/models/tcn_edge_int8.onnx",
+    precision: "INT8",
+    size_kb: 224.49,
+  },
+  replays: [
+    {
+      patient_id: "bidmc51",
+      slug: "bidmc51_stable",
+      file: "/replays/bidmc51_stable.json",
+      profile: "stable",
+      title: "BIDMC-51 · Stable Sinus Baseline",
+      subtitle: "Normocardic sinus rhythm (HR ~90 bpm, SpO2 98-99%)",
+      window_count: 91,
+      duration_sec: 480,
+      positive_windows: 0,
+      payload_kb: 544.4,
+    },
+    {
+      patient_id: "bidmc24",
+      slug: "bidmc24_transition",
+      file: "/replays/bidmc24_transition.json",
+      profile: "transitioning",
+      title: "BIDMC-24 · Autonomic Drift Transition",
+      subtitle: "Escalating borderline tachypnea & HR drift crossing WATCH -> ESCALATE",
+      window_count: 91,
+      duration_sec: 480,
+      positive_windows: 87,
+      payload_kb: 541.7,
+    },
+    {
+      patient_id: "bidmc40",
+      slug: "bidmc40_high_risk",
+      file: "/replays/bidmc40_high_risk.json",
+      profile: "high_risk",
+      title: "BIDMC-40 · Persistent Tachycardic Stress",
+      subtitle: "Sustained elevated HR (~110 bpm) & autonomic stress load",
+      window_count: 91,
+      duration_sec: 480,
+      positive_windows: 91,
+      payload_kb: 537.5,
+    },
+  ],
+};
+
 export const App: React.FC = () => {
   const engineRef = useRef<EdgeOnnxEngine | null>(null);
   if (!engineRef.current) engineRef.current = new EdgeOnnxEngine();
@@ -31,10 +78,12 @@ export const App: React.FC = () => {
   if (!rppgRef.current) rppgRef.current = new PosRppgExtractor();
 
   const [mode, setMode] = useState<DataMode>("replay");
-  const [manifest, setManifest] = useState<ReplayManifest | null>(null);
+  const [manifest, setManifest] = useState<ReplayManifest>(DEFAULT_MANIFEST);
+  const manifestRef = useRef<ReplayManifest>(manifest);
+  manifestRef.current = manifest;
   const [selectedSlug, setSelectedSlug] = useState<string>("bidmc24_transition");
   const [recording, setRecording] = useState<ReplayRecording | null>(null);
-  const [loadingText, setLoadingText] = useState<string>("Loading ONNX INT8 model & test cohort…");
+  const [loadingText, setLoadingText] = useState<string>("Loading test cohort recording…");
   const [engineError, setEngineError] = useState<string | null>(null);
 
   const [backend, setBackend] = useState<ExecutionBackend>("Initializing");
@@ -73,33 +122,37 @@ export const App: React.FC = () => {
 
   const getSampleCursor = useCallback(() => sampleCursorRef.current, []);
 
-  // Initialize ONNX Runtime Web + load replay manifest once.
+  // Initialize ONNX Runtime Web singleton + refresh replay manifest in parallel.
   useEffect(() => {
     let mounted = true;
-    async function boot() {
-      try {
-        const engine = engineRef.current!;
-        await engine.initialize("/models/tcn_edge_int8.onnx");
+    const engine = engineRef.current!;
+
+    void engine
+      .initialize("/models/tcn_edge_int8.onnx")
+      .then(() => {
         if (!mounted) return;
         setBackend(engine.backend);
         if (engine.modelSizeKb > 0) setModelSizeKb(engine.modelSizeKb);
-
-        const base = import.meta.env.BASE_URL ?? "/";
-        const normalizedBase = base.endsWith("/") ? base : `${base}/`;
-        const resp = await fetch(`${normalizedBase}replays/manifest.json`);
-        if (!resp.ok) throw new Error(`Failed to fetch cohort manifest (${resp.status})`);
-        const mf = (await resp.json()) as ReplayManifest;
-        if (!mounted) return;
-        setManifest(mf);
-        setLoadingText("");
-      } catch (err) {
+        setEngineError(null);
+      })
+      .catch((err) => {
         if (!mounted) return;
         setEngineError(err instanceof Error ? err.message : "Initialization failure");
         setBackend("Error");
-        setLoadingText("");
-      }
-    }
-    boot();
+      });
+
+    const base = import.meta.env.BASE_URL ?? "/";
+    const normalizedBase = base.endsWith("/") ? base : `${base}/`;
+    void fetch(`${normalizedBase}replays/manifest.json`)
+      .then(async (resp) => {
+        if (!resp.ok) return;
+        const mf = (await resp.json()) as ReplayManifest;
+        if (mounted) setManifest(mf);
+      })
+      .catch(() => {
+        // Keep DEFAULT_MANIFEST if manifest fetch fails transiently.
+      });
+
     return () => {
       mounted = false;
     };
@@ -220,13 +273,15 @@ export const App: React.FC = () => {
     [evaluateReplayWindow]
   );
 
-  // Load selected patient replay JSON whenever selectedSlug changes.
+  // Load selected patient replay JSON immediately so waveforms auto-start scrolling.
   useEffect(() => {
-    if (!manifest || mode !== "replay") return;
+    if (mode !== "replay") return;
     let cancelled = false;
 
     async function loadPatient() {
-      const entry = manifest!.replays.find((r) => r.slug === selectedSlug) ?? manifest!.replays[0];
+      const curManifest = manifestRef.current;
+      const entry =
+        curManifest.replays.find((r) => r.slug === selectedSlug) ?? curManifest.replays[0];
       if (!entry) return;
       setLoadingText(`Loading ${entry.title}…`);
       try {
@@ -241,13 +296,17 @@ export const App: React.FC = () => {
         setHighlightedWindowId(null);
         sampleCursorRef.current = rec.window_sec * rec.fs_hz;
         lastEvaluatedIdxRef.current = -1;
+        setCurrentWindowIdx(0);
         setHistory([]);
         setAnomalyBands([]);
         hysteresisRef.current!.reset();
         setHysteresis(hysteresisRef.current!.snapshot());
+        setLoadingText("");
+        setIsPlaying(true);
 
-        await syncReplayUpToIndex(rec, 0);
-        if (!cancelled) setLoadingText("");
+        if (engineRef.current!.ready) {
+          await syncReplayUpToIndex(rec, 0);
+        }
       } catch (err) {
         if (!cancelled) {
           setEngineError(err instanceof Error ? err.message : "Failed to load patient recording");
@@ -256,15 +315,29 @@ export const App: React.FC = () => {
       }
     }
 
-    loadPatient();
+    void loadPatient();
     return () => {
       cancelled = true;
     };
-  }, [manifest, mode, selectedSlug, syncReplayUpToIndex]);
+  }, [mode, selectedSlug, syncReplayUpToIndex]);
+
+  // Trigger catch-up inference automatically as soon as ONNX finishes loading.
+  useEffect(() => {
+    if (mode !== "replay" || !recording || !engineRef.current!.ready) return;
+    const winSamples = recording.window_sec * recording.fs_hz;
+    const strideSamples = recording.stride_sec * recording.fs_hz;
+    const completedIdx = Math.min(
+      recording.windows.length - 1,
+      Math.max(0, Math.floor((sampleCursorRef.current - winSamples) / strideSamples))
+    );
+    if (lastEvaluatedIdxRef.current < completedIdx) {
+      void syncReplayUpToIndex(recording, completedIdx);
+    }
+  }, [backend, mode, recording, syncReplayUpToIndex]);
 
   // Continuous playback loop advancing 50 Hz cursor and evaluating every 5s stride.
   useEffect(() => {
-    if (mode !== "replay" || !recording || !isPlaying || backend === "Initializing") return;
+    if (mode !== "replay" || !recording || !isPlaying) return;
 
     let rafId = 0;
     let lastNow = performance.now();
@@ -288,7 +361,11 @@ export const App: React.FC = () => {
         Math.max(0, Math.floor((nextCursor - winSamples) / strideSamples))
       );
 
-      if (completedIdx > lastEvaluatedIdxRef.current && !inferenceQueueBusyRef.current) {
+      if (
+        engineRef.current!.ready &&
+        completedIdx > lastEvaluatedIdxRef.current &&
+        !inferenceQueueBusyRef.current
+      ) {
         // Step sequentially in case fast speed (10x) crossed multiple 5s strides.
         void (async () => {
           inferenceQueueBusyRef.current = true;
@@ -341,6 +418,7 @@ export const App: React.FC = () => {
       );
       if (idx < 0) return;
 
+      if (!engineRef.current!.ready) return;
       const targetWin = recording.windows[idx];
       sampleCursorRef.current = (targetWin.timestamp_sec + recording.window_sec) * recording.fs_hz;
       setHighlightedWindowId(targetWin.window_id);
@@ -537,9 +615,9 @@ export const App: React.FC = () => {
       )}
 
       {mode === "replay" && (
-        <section className="replay-toolbar">
-          <div className="patient-selector">
-            {manifest?.replays.map((entry) => (
+        <section className="replay-toolbar" aria-label="ICU Replay Patient & Playback Controls">
+          <div className="patient-selector" role="group" aria-label="Unseen Test Cohort Patients">
+            {manifest.replays.map((entry) => (
               <button
                 key={entry.slug}
                 type="button"
@@ -551,7 +629,7 @@ export const App: React.FC = () => {
               >
                 <span className={`profile-dot profile-${entry.profile}`} />
                 <span className="patient-pill-text">
-                  <strong>{entry.patient_id.toUpperCase()}</strong>
+                  <strong>{entry.patient_id}</strong>
                   <small>
                     {entry.profile === "stable"
                       ? "Stable"
