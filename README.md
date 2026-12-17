@@ -6,6 +6,9 @@ Vagalis is built on a **zero-server-inference architecture**: continuous multi-s
 
 > **Research Disclaimer:** Vagalis is an open-source research and engineering prototype for edge physiological modeling. It is not a medical device and is not cleared for clinical diagnosis.
 
+![Vagalis Client-Side Edge Physiological Monitor — ESCALATE State](docs/assets/vagalis-dashboard.png)
+*Live client-side `ONNX INT8` inference on unseen test patient `bidmc24` (`t=350s`, `p95=1.70 ms`), showing hospital ICU lead traces (`ECG`, `PPG`, `RESP`), `WATCH -> ESCALATE` anomaly highlight bands, `0 Bytes` raw telemetry egress, and clickable `window_id` SBAR citations.*
+
 ---
 
 ## Architecture Overview
